@@ -5,7 +5,9 @@ Need hardware:
  - MAX485 UART-RS485
  - USB Type-A cable
 
+# Connection Scheme
 
+<img width="447" height="580" alt="image" src="https://github.com/user-attachments/assets/c8c52c38-1699-4df5-9848-2c3ff640d3ad" />
 
 
 # References
