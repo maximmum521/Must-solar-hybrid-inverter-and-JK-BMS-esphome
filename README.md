@@ -7,7 +7,8 @@ Need hardware:
 
 # Connection Scheme
 
-<img width="447" height="580" alt="image" src="https://github.com/user-attachments/assets/c8c52c38-1699-4df5-9848-2c3ff640d3ad" />
+<img width="477" height="616" alt="image" src="https://github.com/user-attachments/assets/af691d3c-247e-4e26-b0c3-a758d9c23292" />
+
 
 
 # References
