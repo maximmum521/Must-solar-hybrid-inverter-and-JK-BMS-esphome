@@ -9,5 +9,7 @@ Need hardware:
 
 
 # References
+
 https://github.com/vladyspavlov/esphome-must-inverter
+
 https://github.com/syssi/esphome-jk-bms
