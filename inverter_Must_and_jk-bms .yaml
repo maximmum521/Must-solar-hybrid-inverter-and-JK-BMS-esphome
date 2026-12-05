@@ -1,0 +1,916 @@
+# Thanks to @LionBS76 https://github.com/LionBS76
+# https://gist.github.com/vladyspavlov/5ac21cb58923482eff8e7bbb2d0854b3?permalink_comment_id=5225653#gistcomment-5225653
+
+substitutions:
+  inverter_id: inverter
+  updates: 5s
+  device_name: "inverter-monitor"
+  name: "inverter-monitor"
+  bms0: "${name} bms0"
+  bms1: "${name} bms1"
+  device_description: "Monitor and control a JK-BMS via bluetooth"
+  external_components_source: github://syssi/esphome-jk-bms@main
+  # Please use "JK02_24S" if you own a old JK-BMS < hardware version 11.0 (hardware version >= 6.0 and < 11.0)
+  # Please use "JK02_32S" if you own a new JK-BMS >= hardware version 11.0 (f.e. JK-B2A8S20P hw 11.XW, sw 11.26)
+  # Please use "JK04" if you have some old JK-BMS <= hardware version 3.0 (f.e. JK-B2A16S hw 3.0, sw. 3.3.0)
+  bms0_protocol_version: JK02_32S
+  bms1_protocol_version: JK02_32S
+
+esphome:
+  name: inverter-monitor
+  comment: "Inverter monitor"
+  project:
+    name: "syssi.esphome-jk-bms"
+    version: 3.1.0
+  devices:
+    - id: device0
+      name: "${bms0}"
+      relation: via
+    - id: device1
+      name: "${bms1}"
+      relation: via
+
+esp32:
+  board: esp32-s3-devkitc1-n4r2
+  framework:
+    type: esp-idf
+    advanced:
+      flash_chip: generic
+
+external_components:
+  - source: ${external_components_source}
+    refresh: 1d
+    
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: none
+  ap:
+    ssid: web
+    password: "123123123"
+
+
+web_server:
+  port: 80
+  ota: false
+
+  
+mdns: 
+  disabled: false
+  services:
+    - protocol: udp
+      service: "5353"
+
+  
+# INFO is better for ESP perfomance, change to DEBUG if you have any issues
+logger:
+  level: INFO
+  logs:
+    esp32_ble_tracker: INFO
+    esp32_ble_client: INFO
+    
+api:
+  encryption:
+    key: 
+  reboot_timeout: 5min
+  
+ota:
+  platform: esphome
+  encryption:
+  on_begin:
+    then:
+      - switch.turn_off: ble_client_switch0
+      - switch.turn_off: ble_client_switch1
+      - logger.log: "BLE connection suspended for OTA update"
+
+uart:
+  - id: uart_inverter
+    baud_rate: 19200
+    tx_pin: GPIO43
+    rx_pin: GPIO44
+    stop_bits: 1
+    parity: NONE
+    data_bits: 8
+    debug:
+      direction: BOTH
+      dummy_receiver: false
+
+modbus:
+  - id: modbus_inverter
+    uart_id: uart_inverter
+    send_wait_time: 400ms
+    turnaround_time: 100ms
+    flow_control_pin: GPIO14
+
+modbus_controller:
+  - id: must_inverter
+    address: 0x04
+    modbus_id: modbus_inverter
+    setup_priority: -10
+    update_interval: ${updates}
+        
+esp32_ble_tracker:
+  scan_parameters:
+    active: false
+
+ble_client:
+  - mac_address: "!secret mac_address BMS"
+    id: client0
+  - mac_address: "!secret mac_address BMS"
+    id: client1
+
+jk_bms_ble:
+  - ble_client_id: client0
+    protocol_version: ${bms0_protocol_version}
+    throttle: 5s
+    id: bms0
+    # Override the label of one or more error bits (bit 0-31, JK02 only).
+    # An empty label suppresses the bit entirely.
+    #
+    # error_overrides:
+    #   4: "Cell overvoltage"
+  - ble_client_id: client1
+    protocol_version: ${bms1_protocol_version}
+    throttle: 5s
+    id: bms1
+    
+
+sensor:
+  - platform: jk_bms_ble
+    jk_bms_ble_id: bms0
+    device_address:
+      name: "device address"
+      device_id: device0
+    min_cell_voltage:
+      name: "min cell voltage"
+      device_id: device0
+    max_cell_voltage:
+      name: "max cell voltage"
+      device_id: device0
+    min_voltage_cell:
+      name: "min voltage cell"
+      device_id: device0
+    max_voltage_cell:
+      name: "max voltage cell"
+      device_id: device0
+    delta_cell_voltage:
+      name: "delta cell voltage"
+      device_id: device0
+    average_cell_voltage:
+      name: "average cell voltage"
+      device_id: device0
+    cell_voltage_1:
+      name: "cell voltage 1"
+      device_id: device0
+    cell_voltage_2:
+      name: "cell voltage 2"
+      device_id: device0
+    cell_voltage_3:
+      name: "cell voltage 3"
+      device_id: device0
+    cell_voltage_4:
+      name: "cell voltage 4"
+      device_id: device0
+    cell_voltage_5:
+      name: "cell voltage 5"
+      device_id: device0
+    cell_voltage_6:
+      name: "cell voltage 6"
+      device_id: device0
+    cell_voltage_7:
+      name: "cell voltage 7"
+      device_id: device0
+    cell_voltage_8:
+      name: "cell voltage 8"
+      device_id: device0
+    cell_voltage_9:
+      name: "cell voltage 9"
+      device_id: device0
+    cell_voltage_10:
+      name: "cell voltage 10"
+      device_id: device0
+    cell_voltage_11:
+      name: "cell voltage 11"
+      device_id: device0
+    cell_voltage_12:
+      name: "cell voltage 12"
+      device_id: device0
+    total_voltage:
+      name: "total voltage"
+      device_id: device0
+    current:
+      name: "current"
+      device_id: device0
+    heating_current:
+      name: "heating current"
+      device_id: device0
+    power:
+      name: "power"
+      device_id: device0
+    charging_power:
+      name: "charging power"
+      device_id: device0
+    discharging_power:
+      name: "discharging power"
+      device_id: device0
+    temperature_sensor_1:
+      name: "temperature sensor 1"
+      device_id: device0
+    temperature_sensor_2:
+      name: "temperature sensor 2"
+      device_id: device0
+#    temperature_sensor_3:
+#      name: "temperature sensor 3"
+#      device_id: device0
+#    temperature_sensor_4:
+#      name: "temperature sensor 4"
+#      device_id: device0
+    temperature_sensor_5:
+      name: "temperature sensor 5"
+      device_id: device0
+    mosfet_temperature:
+      name: "mosfet temperature"
+      device_id: device0
+    balancer_status_bitmask:
+      name: "balancer status bitmask"
+      device_id: device0
+    state_of_charge:
+      name: "state of charge"
+      device_id: device0
+    state_of_health:
+      name: "state of health"
+      device_id: device0
+    capacity_remaining:
+      name: "capacity remaining"
+      device_id: device0
+    full_charge_capacity:
+      name: "full charge capacity"
+      device_id: device0
+    charging_cycles:
+      name: "charging cycles"
+      device_id: device0
+    total_charging_cycle_capacity:
+      name: "total charging cycle capacity"
+      device_id: device0
+    total_runtime:
+      name: "total runtime"
+      device_id: device0
+    power_on_count:
+      name: "power on count"
+      device_id: device0
+    balancing_current:
+      name: "balancing current"
+      device_id: device0
+    emergency_time_countdown:
+      name: "emergency time countdown"
+      device_id: device0
+    smart_sleep_countdown:
+      name: "smart sleep countdown"
+      device_id: device0
+    charge_status_id:
+      name: "charge status id"
+      device_id: device0
+    charge_status_time_elapsed:
+      name: "charge status time elapsed"
+      device_id: device0
+    detail_log_entry_count:
+      name: "detail log entry count"
+      device_id: device0
+    battery_type_id:
+      name: "battery type id"
+      device_id: device0
+
+    # ...
+
+  - platform: jk_bms_ble
+    jk_bms_ble_id: bms1
+    device_address:
+      name: "device address"
+      device_id: device1
+    min_cell_voltage:
+      name: "min cell voltage"
+      device_id: device1
+    max_cell_voltage:
+      name: "max cell voltage"
+      device_id: device1
+    min_voltage_cell:
+      name: "min voltage cell"
+      device_id: device1
+    max_voltage_cell:
+      name: "max voltage cell"
+      device_id: device1
+    delta_cell_voltage:
+      name: "delta cell voltage"
+      device_id: device1
+    average_cell_voltage:
+      name: "average cell voltage"
+      device_id: device1
+    cell_voltage_1:
+      name: "cell voltage 1"
+      device_id: device1
+    cell_voltage_2:
+      name: "cell voltage 2"
+      device_id: device1
+    cell_voltage_3:
+      name: "cell voltage 3"
+      device_id: device1
+    cell_voltage_4:
+      name: "cell voltage 4"
+      device_id: device1
+    cell_voltage_5:
+      name: "cell voltage 5"
+      device_id: device1
+    cell_voltage_6:
+      name: "cell voltage 6"
+      device_id: device1
+    cell_voltage_7:
+      name: "cell voltage 7"
+      device_id: device1
+    cell_voltage_8:
+      name: "cell voltage 8"
+      device_id: device1
+    cell_voltage_9:
+      name: "cell voltage 9"
+      device_id: device1
+    cell_voltage_10:
+      name: "cell voltage 10"
+      device_id: device1
+    cell_voltage_11:
+      name: "cell voltage 11"
+      device_id: device1
+    cell_voltage_12:
+      name: "cell voltage 12"
+      device_id: device1
+    total_voltage:
+      name: "total voltage"
+      device_id: device1
+    current:
+      name: "current"
+      device_id: device1
+    heating_current:
+      name: "heating current"
+      device_id: device1
+    power:
+      name: "power"
+      device_id: device1
+    charging_power:
+      name: "charging power"
+      device_id: device1
+    discharging_power:
+      name: "discharging power"
+      device_id: device1
+    temperature_sensor_1:
+      name: "temperature sensor 1"
+      device_id: device1
+    temperature_sensor_2:
+      name: "temperature sensor 2"
+      device_id: device1
+#    temperature_sensor_3:
+#      name: "temperature sensor 3"
+#      device_id: device1
+#    temperature_sensor_4:
+#      name: "temperature sensor 4"
+#      device_id: device1
+    temperature_sensor_5:
+      name: "temperature sensor 5"
+      device_id: device1
+    mosfet_temperature:
+      name: "mosfet temperature"
+      device_id: device1
+    balancer_status_bitmask:
+      name: "balancer status bitmask"
+      device_id: device1
+    state_of_charge:
+      name: "state of charge"
+      device_id: device1
+    state_of_health:
+      name: "state of health"
+      device_id: device1
+    capacity_remaining:
+      name: "capacity remaining"
+      device_id: device1
+    full_charge_capacity:
+      name: "full charge capacity"
+      device_id: device1
+    charging_cycles:
+      name: "charging cycles"
+      device_id: device1
+    total_charging_cycle_capacity:
+      name: "total charging cycle capacity"
+      device_id: device1
+    total_runtime:
+      name: "total runtime"
+      device_id: device1
+    power_on_count:
+      name: "power on count"
+      device_id: device1
+    balancing_current:
+      name: "balancing current"
+      device_id: device1
+    emergency_time_countdown:
+      name: "emergency time countdown"
+      device_id: device1
+    smart_sleep_countdown:
+      name: "smart sleep countdown"
+      device_id: device1
+    charge_status_id:
+      name: "charge status id"
+      device_id: device1
+    charge_status_time_elapsed:
+      name: "charge status time elapsed"
+      device_id: device1
+    detail_log_entry_count:
+      name: "detail log entry count"
+      device_id: device1
+    battery_type_id:
+      name: "battery type id"
+      device_id: device1
+    # ...
+    
+  - platform: wifi_signal
+    name: "${device_name} WiFi Signal"
+    id: wifi_rssi
+    update_interval: 60s
+
+  - platform: uptime
+    name: "Uptime"
+    update_interval: 60s
+
+  - platform: internal_temperature
+    name: "Chip Temperature"
+    update_interval: 60s    
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 15217
+    register_type: holding
+    id: charger_total_mwh
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 15218
+    register_type: holding
+    id: charger_total_kwh
+    internal: true
+    filters:
+      multiply: 0.1
+
+  # inverter sensors
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25201
+    register_type: holding
+    name: "Inverter Work state"
+    # 0:PowerOn
+    # 1:SelfTest
+    # 2:OffGrid
+    # 3:Grid-Tie
+    # 4:ByPass
+    # 5:Stop
+    # 6:Grid charging
+    # https://gist.github.com/vladyspavlov/5ac21cb58923482eff8e7bbb2d0854b3?permalink_comment_id=5301160#gistcomment-5301160
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25205
+    name: "Inverter Battery Voltage"
+    register_type: holding
+    unit_of_measurement: "V"
+    accuracy_decimals: 1
+    icon: mdi:sine-wave
+    filters:
+      multiply: 0.1
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25207
+    name: "Inverter Grid voltage"
+    register_type: holding
+    unit_of_measurement: "V"
+    accuracy_decimals: 1
+    icon: mdi:sine-wave
+    filters:
+      multiply: 0.1
+      
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25206
+    name: "Inverter Voltage"
+    register_type: holding
+    unit_of_measurement: "V"
+    accuracy_decimals: 1
+    icon: mdi:sine-wave
+    filters:
+      multiply: 0.1
+
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25208
+    name: "Inverter BUS Voltage"
+    register_type: holding
+    unit_of_measurement: "V"
+    accuracy_decimals: 1
+    icon: mdi:sine-wave
+    filters:
+      multiply: 0.1
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25209
+    name: "Inverter Control current"
+    register_type: holding
+    unit_of_measurement: "A"
+    accuracy_decimals: 1
+    icon: mdi:current-dc
+    filters:
+      multiply: 0.1
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25210
+    name: "Inverter Current"
+    register_type: holding
+    unit_of_measurement: "A"
+    accuracy_decimals: 1
+    icon: mdi:current-dc
+    filters:
+      multiply: 0.1
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25211
+    name: "Inverter Grid current"
+    register_type: holding
+    unit_of_measurement: "A"
+    accuracy_decimals: 1
+    icon: mdi:current-ac
+    filters:
+      multiply: 0.1
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25212
+    name: "Inverter Load current"
+    register_type: holding
+    unit_of_measurement: "A"
+    accuracy_decimals: 1
+    icon: mdi:current-ac
+    filters:
+      multiply: 0.1
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25213
+    value_type: S_WORD
+    name: "Inverter Power"
+    register_type: holding
+    unit_of_measurement: "W"
+    accuracy_decimals: 1
+    icon: mdi:flash
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25214
+    name: "Inverter Grid power"
+    register_type: holding
+    unit_of_measurement: "W"
+    accuracy_decimals: 1
+    value_type: S_WORD
+    icon: mdi:flash
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25215
+    name: "Inverter Load power"
+    register_type: holding
+    unit_of_measurement: "W"
+    accuracy_decimals: 1
+    icon: mdi:flash
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25216
+    name: "Inverter System load"
+    register_type: holding
+    unit_of_measurement: "%"
+    accuracy_decimals: 1
+    icon: mdi:flash
+
+  - platform: modbus_controller
+    address: 25226
+    name: "Grid frequency"
+    register_type: holding
+    accuracy_decimals: 2
+    unit_of_measurement: "Hz"
+    filters:
+      multiply: 0.01
+
+    # MOST INFO
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25233
+    register_type: holding
+    name: "Inverter AC radiator temp"
+    accuracy_decimals: 1
+    unit_of_measurement: "°C"
+    icon: mdi:temperature-celsius
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25234
+    register_type: holding
+    name: "Inverter Transformer temp"
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    icon: mdi:temperature-celsius
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25235
+    register_type: holding
+    name: "Inverter DC Radiator temp"
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    icon: mdi:temperature-celsius
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25237
+    register_type: holding
+    name: "Inverter Relay state"
+    icon: mdi:electric-switch
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25238
+    register_type: holding
+    name: "Inverter Relay state Grid"
+    icon: mdi:electric-switch
+    
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25239
+    register_type: holding
+    name: "Inverter Relay state Load"
+    icon: mdi:electric-switch
+    
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25240
+    register_type: holding
+    name: "Inverter Relay state NLine"
+    icon: mdi:electric-switch
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25241
+    register_type: holding
+    name: "Inverter Relay state DC"
+    icon: mdi:electric-switch
+    
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25242
+    register_type: holding
+    name: "Inverter Relay state Earth"
+    icon: mdi:electric-switch
+
+# Inverter Accumulated discharge power
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25247
+    register_type: holding
+    id: discharger_total_mwh
+    internal: true
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25248
+    register_type: holding
+    id: discharger_total_kwh
+    internal: true
+    filters:
+      multiply: 0.1
+
+  - platform: template
+    name: "Accumulated discharger power"
+    unit_of_measurement: kWh
+    accuracy_decimals: 1
+    lambda: !lambda 'return (id(discharger_total_mwh).state * 1000.0 + id(discharger_total_kwh).state);'
+
+# Inverter Accumulated buy power
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25249
+    register_type: holding
+    id: buy_mwh
+    internal: true
+  
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25250
+    register_type: holding
+    id: buy_kwh
+    internal: true
+    filters:
+      multiply: 0.1
+  
+  - platform: template
+    name: "Accumulated buy power"
+    unit_of_measurement: kWh
+    lambda: |-
+     return (id(buy_mwh).state * 1000.0 + id(buy_kwh).state);
+    accuracy_decimals: 1
+
+# Inverter Accumulated sell power
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25251
+    register_type: holding
+    id: sell_mwh
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25252
+    register_type: holding
+    id: sell_kwh
+    filters:
+      multiply: 0.1
+
+  - platform: template
+    name: "Accumulated sell power"
+    unit_of_measurement: kWh
+    accuracy_decimals: 1
+    lambda: !lambda return (id(sell_mwh).state * 1000.0 + id(sell_kwh).state);
+
+# Inverter Accumulated load power
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25253
+    register_type: holding
+    id: load_mwh
+    internal: True
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25254
+    register_type: holding
+    id: load_kwh
+    internal: True
+    filters:
+      multiply: 0.1
+  
+  - platform: template
+    name: "Accumulated load power"
+    unit_of_measurement: kWh
+    accuracy_decimals: 1
+    lambda: !lambda return (id(load_mwh).state * 1000.0 + id(load_kwh).state);
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25273
+    register_type: holding
+    value_type: S_WORD
+    name: "Inverter Battery power"
+    unit_of_measurement: "W"
+    accuracy_decimals: 1
+    icon: mdi:flash
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25274
+    register_type: holding
+    value_type: S_WORD
+    name: "Inverter Battery current"
+    unit_of_measurement: "A"
+    accuracy_decimals: 1
+    icon: mdi:current-dc
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25275
+    register_type: holding
+    value_type: S_WORD
+    name: "Inverter Battery grade"
+    unit_of_measurement: "V"
+    icon: mdi:alpha-V
+
+  - platform: modbus_controller
+    modbus_controller_id: must_inverter
+    address: 25277
+    register_type: holding
+    name: "Inverter Rated power"
+    unit_of_measurement: "W"
+    accuracy_decimals: 1
+    icon: mdi:flash
+
+
+binary_sensor:
+  - platform: jk_bms_ble
+    jk_bms_ble_id: bms0
+    balancing:
+      name: "balancing"
+      device_id: device0
+    charging:
+      name: "charging"
+      device_id: device0
+    discharging:
+      name: "discharging"
+      device_id: device0
+    online_status:
+      name: "online status"
+      device_id: device0
+
+
+  - platform: jk_bms_ble
+    jk_bms_ble_id: bms1
+    balancing:
+      name: "balancing"
+      device_id: device1
+    charging:
+      name: "charging"
+      device_id: device1
+    discharging:
+      name: "discharging"
+      device_id: device1
+    online_status:
+      name: "online status"
+      device_id: device1
+
+
+switch:
+  - platform: ble_client
+    ble_client_id: client0
+    name: "enable bluetooth connection"
+    id: ble_client_switch0
+    device_id: device0
+  - platform: ble_client
+    ble_client_id: client1
+    name: "enable bluetooth connection"
+    id: ble_client_switch1
+    device_id: device1
+
+text_sensor:
+  - platform: jk_bms_ble
+    jk_bms_ble_id: bms0
+    errors:
+      name: "errors"
+      device_id: device0
+    errors_bitmask_hex:
+      name: "errors bitmask hex"
+      device_id: device0
+    total_runtime_formatted:
+      name: "total runtime formatted"
+      device_id: device0
+    software_version:
+      name: "software version"
+      device_id: device0
+    hardware_version:
+      name: "hardware version"
+      device_id: device0
+    device_model:
+      name: "device model"
+      device_id: device0
+    manufacturing_date:
+      name: "manufacturing date"
+      device_id: device0
+    serial_number:
+      name: "serial number"
+      device_id: device0
+    device_name:
+      name: "device name"
+      device_id: device0
+
+  - platform: jk_bms_ble
+    jk_bms_ble_id: bms1
+    errors:
+      name: "errors"
+      device_id: device1
+    errors_bitmask_hex:
+      name: "errors bitmask hex"
+      device_id: device1
+    total_runtime_formatted:
+      name: "total runtime formatted"
+      device_id: device1
+    software_version:
+      name: "software version"
+      device_id: device1
+    hardware_version:
+      name: "hardware version"
+      device_id: device1
+    device_model:
+      name: "device model"
+      device_id: device1
+    manufacturing_date:
+      name: "manufacturing date"
+      device_id: device1
+    serial_number:
+      name: "serial number"
+      device_id: device1
+    device_name:
+      name: "device name"
+      device_id: device1      
+      
